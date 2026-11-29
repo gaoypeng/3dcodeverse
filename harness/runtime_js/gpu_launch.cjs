@@ -39,7 +39,9 @@ const MAX_SHARED_PAGES = 12;    // more open pages than any sane moment = leaked
 const SPAWN_LOCK_STALE_MS = 30000;
 
 const BASE_ARGS = ['--no-sandbox', '--disable-setuid-sandbox', '--enable-webgl', '--ignore-gpu-blocklist'];
-const GPU_ARGS = [...BASE_ARGS, '--enable-gpu-rasterization', '--use-angle=gl-egl'];
+// --disable-gpu-compositing: on WSL kernels that expose a vgem DRM node (6.18+) new-headless Chrome hangs in the first
+// WebGL context when the compositor is on the GPU too; WebGL itself stays on D3D12 (measured: RTX 5090, 1.3 s).
+const GPU_ARGS = [...BASE_ARGS, '--enable-gpu-rasterization', '--use-angle=gl-egl', '--disable-gpu-compositing'];
 const CPU_ARGS = [...BASE_ARGS, '--enable-unsafe-swiftshader', '--use-angle=swiftshader'];
 const GPU_ENV = {
   GALLIUM_DRIVER: 'd3d12',

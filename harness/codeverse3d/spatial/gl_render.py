@@ -27,7 +27,10 @@ GPU_ENV: dict[str, str] = {
     "MESA_D3D12_DEFAULT_ADAPTER_NAME": "NVIDIA",
 }
 CPU_ENV: dict[str, str] = {"LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe"}
-_ENV_PASS = ("PATH", "HOME", "LANG", "LC_ALL", "PYTHONHASHSEED", "LD_LIBRARY_PATH", "XDG_RUNTIME_DIR", "TMPDIR")
+#: GLCONTEXT_DEVICE_INDEX: glcontext's EGL device pick — a WSL kernel with a vgem DRM node lists it as device 0, which
+#: d3d12 cannot open (eglInitialize 0x3001); the software device d3d12 renders through is then index 1.
+_ENV_PASS = ("PATH", "HOME", "LANG", "LC_ALL", "PYTHONHASHSEED", "LD_LIBRARY_PATH", "XDG_RUNTIME_DIR", "TMPDIR",
+             "GLCONTEXT_DEVICE_INDEX")
 
 EXIT_CONTEXT = 3
 RESULT_NAME = "gl_result.json"
@@ -141,6 +144,8 @@ class GlHost:
 
     def _run_once(self, job_path: Path, out_dir: Path, *, use_gpu: bool, mode: str) -> GlResult:
         env = _base_env(GPU_ENV if use_gpu else CPU_ENV)
+        if not use_gpu:  # the device index names the GPU's EGL device; software GL lists one device only
+            env.pop("GLCONTEXT_DEVICE_INDEX", None)
         (out_dir / RESULT_NAME).unlink(missing_ok=True)  # never read a previous attempt's result
         t0 = time.time()
         proc = run_subprocess([self.python, str(RUNNER), "--job", str(job_path)], cwd=out_dir, timeout_s=self.timeout_s, env=env)
